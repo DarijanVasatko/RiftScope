@@ -172,21 +172,6 @@ export default function PlayerPageClient({ gameName, tagLine, platform, game }: 
 
   return (
     <div className={styles.root} data-theme={theme}>
-      {/* NAV */}
-      <nav className={styles.nav}>
-        <div className={styles.navInner}>
-          <Link href="/" className={styles.logo}>
-            <div className={styles.logoDot} />
-            RiftScope
-          </Link>
-          <div className={styles.navActions}>
-            <button className={styles.themeBtn} onClick={handleTheme} title="Toggle theme">
-              {theme === "dark" ? "☀️" : "🌙"}
-            </button>
-          </div>
-        </div>
-      </nav>
-
       <div className={styles.wrap}>
         {/* HERO BANNER */}
         <div className={styles.heroBanner}>
@@ -224,6 +209,13 @@ export default function PlayerPageClient({ gameName, tagLine, platform, game }: 
             </div>
           </div>
           <div className={styles.heroRight}>
+            <button
+              className={styles.themeBtn}
+              onClick={handleTheme}
+              title="Toggle theme"
+            >
+              {theme === "dark" ? "☀️" : "🌙"}
+            </button>
             <button
               className={`${styles.favBtn} ${favorited ? styles.favActive : ""}`}
               onClick={handleToggleFav}

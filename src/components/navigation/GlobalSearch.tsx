@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Search, Sparkles, X, User } from "lucide-react";
-import { REGION_DISPLAY_NAMES, LOL_PLATFORMS, playerUrl, champIconUrl } from "@/lib/client";
+import { REGION_DISPLAY_NAMES, LOL_PLATFORMS, DEFAULT_CLIENT_REGION, playerUrl, champIconUrl } from "@/lib/client";
 
 interface AutocompleteItem {
   type: "player" | "champion";
@@ -27,7 +27,7 @@ const MOCK_SUGGESTIONS: AutocompleteItem[] = [
 export default function GlobalSearch({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [platform, setPlatform] = useState("na1");
+  const [platform, setPlatform] = useState(DEFAULT_CLIENT_REGION);
   const [isOpen, setIsOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -74,16 +74,18 @@ export default function GlobalSearch({ compact = false }: { compact?: boolean })
     if (!trimmed) return;
 
     let gameName = trimmed;
-    let tagLine = "NA1";
+    let tagLine = "";
 
     if (trimmed.includes("#")) {
       const parts = trimmed.split("#");
       gameName = parts[0].trim();
       tagLine = parts.slice(1).join("#").trim();
     } else {
-      // Default tag based on platform if omitted
+      // Default tag based on platform if omitted (e.g. EUN1 -> EUNE, EUW1 -> EUW, NA1 -> NA)
       tagLine = (REGION_DISPLAY_NAMES[platform] || platform).toUpperCase();
     }
+
+    if (!gameName) return;
 
     setIsOpen(false);
     inputRef.current?.blur();

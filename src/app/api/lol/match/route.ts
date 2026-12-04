@@ -1,15 +1,15 @@
 import { NextRequest } from "next/server";
-import { REGIONS, riotFetch, riotError } from "@/lib/riot";
+import { REGIONS, DEFAULT_ROUTING, riotFetch, riotError } from "@/lib/riot";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const matchId = searchParams.get("matchId");
-  const region = searchParams.get("region") || "americas";
+  const region = searchParams.get("region") || DEFAULT_ROUTING;
 
   if (!matchId) return Response.json({ error: "matchId required" }, { status: 400 });
 
   try {
-    const base = REGIONS[region];
+    const base = REGIONS[region] || REGIONS[DEFAULT_ROUTING] || REGIONS.europe;
     const data = await riotFetch(`${base}/lol/match/v5/matches/${matchId}`);
     return Response.json(data);
   } catch (e) {

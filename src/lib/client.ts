@@ -8,6 +8,9 @@ export async function apiFetch<T>(path: string): Promise<T> {
   return data as T;
 }
 
+export const DEFAULT_CLIENT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "eun1";
+export const DEFAULT_CLIENT_ROUTING = process.env.NEXT_PUBLIC_DEFAULT_ROUTING || "europe";
+
 export const PLATFORM_TO_REGION: Record<string, string> = {
   // LoL / TFT
   na1: "americas", br1: "americas", la1: "americas", la2: "americas",

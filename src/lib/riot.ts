@@ -48,24 +48,41 @@ export const PLATFORM_TO_REGION: Record<string, string> = {
   ap: "sea",
 };
 
+export const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "eun1";
+export const DEFAULT_ROUTING = process.env.NEXT_PUBLIC_DEFAULT_ROUTING || "europe";
+
 export async function riotFetch<T>(url: string): Promise<T> {
-  const apiKey = process.env.RIOT_API_KEY;
-  if (!apiKey) throw new RiotApiError("RIOT_API_KEY not set", 500);
+  const apiKey = process.env.RIOT_API_KEY?.trim();
+  if (!apiKey) {
+    throw new RiotApiError("RIOT_API_KEY is not configured on the server", 500);
+  }
 
   const res = await fetch(url, {
     headers: { "X-Riot-Token": apiKey },
     next: { revalidate: 30 },
   });
 
-  let data: { status?: { message?: string } } | null = null;
+  let data: { status?: { message?: string; status_code?: number } } | null = null;
   try {
-    data = (await res.json()) as { status?: { message?: string } };
+    data = (await res.json()) as { status?: { message?: string; status_code?: number } };
   } catch {
     // Non-JSON response
   }
 
   if (!res.ok) {
-    const message = data?.status?.message || (res.status === 404 ? "Data not found" : `Riot API error ${res.status}`);
+    const rawMsg = data?.status?.message || "";
+    let message = rawMsg;
+
+    if (res.status === 401 || res.status === 403) {
+      message = "Riot API key is invalid or has expired (24-hour development key limit). Please update RIOT_API_KEY in .env.local.";
+    } else if (res.status === 404) {
+      message = rawMsg || "Player or requested Riot data not found";
+    } else if (res.status === 429) {
+      message = "Riot API rate limit exceeded. Please wait a moment and try again.";
+    } else if (!message) {
+      message = `Riot API error (${res.status})`;
+    }
+
     throw new RiotApiError(message, res.status);
   }
   return data as unknown as T;
@@ -79,9 +96,17 @@ export function riotError(e: unknown) {
   const msg = e instanceof Error ? e.message : "Unknown error";
   const lower = msg.toLowerCase();
   let status = 500;
-  if (lower.includes("404") || lower.includes("not found")) status = 404;
-  else if (lower.includes("403") || lower.includes("forbidden") || lower.includes("unauthorized")) status = 403;
-  else if (lower.includes("429") || lower.includes("rate limit")) status = 429;
+  let userFriendly = msg;
 
-  return Response.json({ error: msg }, { status });
+  if (lower.includes("unknown apikey") || lower.includes("unauthorized") || lower.includes("forbidden") || lower.includes("401") || lower.includes("403")) {
+    status = lower.includes("401") ? 401 : 403;
+    userFriendly = "Riot API key is invalid or has expired (24-hour development key limit). Please update RIOT_API_KEY in .env.local.";
+  } else if (lower.includes("404") || lower.includes("not found")) {
+    status = 404;
+  } else if (lower.includes("429") || lower.includes("rate limit")) {
+    status = 429;
+    userFriendly = "Riot API rate limit exceeded. Please wait a moment and try again.";
+  }
+
+  return Response.json({ error: userFriendly }, { status });
 }

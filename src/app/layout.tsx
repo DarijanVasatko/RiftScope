@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/navigation/Navbar";
+import AuthModal from "@/components/navigation/AuthModal";
 import { AuthProvider } from "@/context/AuthContext";
 
 const inter = Inter({
@@ -24,6 +25,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[#0E1217] text-[#F0E6D2]">
         <AuthProvider>
           <Navbar />
+          <AuthModal />
           <main className="flex-1">{children}</main>
         </AuthProvider>
       </body>
